@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlackBox — Deterministic Causal Reconstruction Infrastructure</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  :root {
+    --bg: #08080c;
+    --surface: #0e0e14;
+    --surface-2: #14141e;
+    --surface-3: #1a1a28;
+    --border: #1e1e30;
+    --border-accent: #2a2a44;
+    --text: #e8e8f0;
+    --text-dim: #8888a0;
+    --text-muted: #55556a;
+    --accent: #ff3b3b;
+    --accent-dim: #cc2a2a;
+    --green: #22c55e;
+    --green-dim: #166534;
+    --amber: #f59e0b;
+    --amber-dim: #78350f;
+    --blue: #3b82f6;
+    --blue-dim: #1e3a5f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── PAGE SYSTEM ── */
+  .page {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 48px 56px;
+    page-break-after: always;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .page::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    opacity: 0.4;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 297mm;
+    padding: 80px 56px;
+  }
+
+  .cover-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+  }
+
+  .cover-title {
+    font-size: 72px;
+    font-weight: 900;
+    letter-spacing: -2px;
+    line-height: 1.0;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .cover-subtitle {
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+    margin-bottom: 48px;
+    max-width: 480px;
+    line-height: 1.5;
+  }
+
+  .cover-tagline {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+  }
+
+  .cover-grid {
+    position: absolute;
+    top: 0; right: 0;
+    width: 40%;
+    height: 100%;
+    opacity: 0.06;
+    background-image:
+      linear-gradient(var(--border-accent) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border-accent) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .cover-chain {
+    position: absolute;
+    bottom: 80px;
+    right: 56px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    opacity: 0.15;
+  }
+
+  .chain-block {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+  }
+
+  .chain-link {
+    width: 16px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  /* ── SECTION HEADERS ── */
+  .section-num {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .section-sub {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 40px;
+    max-width: 520px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px 32px;
+    margin-bottom: 16px;
+  }
+
+  .card-header {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+
+  /* ── BULLET LISTS ── */
+  .bullets {
+    list-style: none;
+    padding: 0;
+  }
+
+  .bullets li {
+    position: relative;
+    padding-left: 20px;
+    margin-bottom: 10px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+
+  .bullets li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 1px;
+  }
+
+  .bullets li strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .bullets-green li::before { background: var(--green); }
+  .bullets-amber li::before { background: var(--amber); }
+  .bullets-muted li::before { background: var(--text-muted); }
+
+  /* ── MODULE GRID ── */
+  .module-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .module {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px 24px;
+  }
+
+  .module-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .module-purpose {
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  .module-does, .module-not {
+    font-size: 11.5px;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+    line-height: 1.5;
+  }
+
+  .module-not {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .module-why {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .module-full {
+    grid-column: 1 / -1;
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 40px 32px;
+    margin-top: 24px;
+  }
+
+  .flow-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .flow-node {
+    background: var(--surface-2);
+    border: 1px solid var(--border-accent);
+    border-radius: 6px;
+    padding: 10px 14px;
+    text-align: center;
+    min-width: 80px;
+    flex-shrink: 0;
+  }
+
+  .flow-node-name {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .flow-node-label {
+    font-size: 8.5px;
+    color: var(--text-muted);
+    line-height: 1.3;
+  }
+
+  .flow-gate {
+    background: #1a0a0a;
+    border-color: var(--accent);
+    position: relative;
+  }
+
+  .flow-gate .flow-node-name { color: var(--accent); }
+
+  .flow-truth {
+    background: #0a1a0f;
+    border-color: var(--green);
+  }
+
+  .flow-truth .flow-node-name { color: var(--green); }
+
+  .flow-arrow {
+    color: var(--text-muted);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .flow-support-row {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 20px;
+  }
+
+  .flow-support {
+    background: var(--surface-3);
+    border: 1px dashed var(--border-accent);
+    border-radius: 6px;
+    padding: 8px 14px;
+    text-align: center;
+  }
+
+  .flow-support-name {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+  }
+
+  .flow-support-label {
+    font-size: 8px;
+    color: var(--text-muted);
+  }
+
+  .flow-caption {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 16px;
+    font-style: italic;
+  }
+
+  /* ── STATUS TABLE ── */
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .status-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px 24px;
+  }
+
+  .status-header {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .status-proven .status-header { color: var(--green); }
+  .status-partial .status-header { color: var(--amber); }
+  .status-notyet .status-header { color: var(--text-muted); }
+
+  .status-item {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    padding-left: 16px;
+    position: relative;
+  }
+
+  .status-item::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+  }
+
+  .status-proven .status-item::before { background: var(--green); }
+  .status-partial .status-item::before { background: var(--amber); }
+  .status-notyet .status-item::before { background: var(--text-muted); }
+
+  /* ── CLOSING ── */
+  .closing {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 297mm;
+    padding: 80px 56px;
+  }
+
+  .closing-statement {
+    font-size: 40px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.2;
+    color: var(--text);
+    max-width: 520px;
+    margin-bottom: 40px;
+  }
+
+  .closing-accent {
+    color: var(--accent);
+  }
+
+  .closing-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    max-width: 400px;
+    line-height: 1.6;
+  }
+
+  /* ── DIVIDERS ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 32px 0;
+  }
+
+  .divider-accent {
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  /* ── TWO-COL ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  /* ── PRINT ── */
+  @media print {
+    html { background: #000; }
+    .page { margin: 0; padding: 40px 48px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 1: COVER                             -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page cover">
+  <div class="cover-grid"></div>
+  <div class="cover-label">Forensic Operational Decision Infrastructure</div>
+  <div class="cover-title">BlackBox</div>
+  <div class="cover-subtitle">
+    Deterministic causal reconstruction infrastructure.<br>
+    From fragmented operational events to replayable, defended proof.
+  </div>
+  <div class="cover-tagline">From chaos to proof</div>
+  <div class="cover-chain">
+    <div class="chain-block"></div><div class="chain-link"></div>
+    <div class="chain-block"></div><div class="chain-link"></div>
+    <div class="chain-block"></div><div class="chain-link"></div>
+    <div class="chain-block"></div><div class="chain-link"></div>
+    <div class="chain-block"></div><div class="chain-link"></div>
+    <div class="chain-block"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 2: EXECUTIVE SUMMARY                 -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page">
+  <div class="section-num">01</div>
+  <div class="section-title">Executive Summary</div>
+  <div class="section-sub">What BlackBox is, what it is not, and why it exists.</div>
+
+  <div class="card">
+    <div class="card-header">What it is</div>
+    <ul class="bullets">
+      <li><strong>Deterministic causal reconstruction infrastructure</strong> for enterprise operational decisions</li>
+      <li>Ingests events from fragmented systems, reconstructs the causal path, produces <strong>replayable, cryptographically sealed proof</strong></li>
+      <li>Separates observed facts from assembled investigation paths from defended truth</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">What it is not</div>
+    <ul class="bullets bullets-muted">
+      <li>Not a data lake. Not an observability dashboard. Not an AI detective.</li>
+      <li>Not probabilistic. Not confidence-based. Not narrative-generating.</li>
+      <li>Intelligence assists retrieval but has <strong>zero truth authority</strong></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">The problem it solves</div>
+    <ul class="bullets">
+      <li>Enterprises make critical decisions across 10+ fragmented systems</li>
+      <li>When asked "why did this happen?" they <strong>cannot produce defensible proof</strong></li>
+      <li>Existing tools observe events but none reconstruct causality with evidence lineage</li>
+      <li>Investigations cost weeks and six figures. The output is a narrative, not proof.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 3: CORE IDEA                         -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page">
+  <div class="section-num">02</div>
+  <div class="section-title">Core Idea</div>
+  <div class="section-sub">The world produces chaos. BlackBox produces proof.</div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-header">The Chaotic World</div>
+      <ul class="bullets">
+        <li>Decisions span ERPs, ticketing, chat, approvals, monitoring, spreadsheets</li>
+        <li>Evidence is scattered, partial, and decays over time</li>
+        <li>Reconstructions rely on memory, screenshots, and stitched narratives</li>
+        <li>No system preserves the causal chain with evidence lineage</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Structured Truth</div>
+      <ul class="bullets bullets-green">
+        <li>Every event enters as an <strong>observed fact</strong> with provenance</li>
+        <li>Investigation path preserves ambiguity, alternatives, and gaps explicitly</li>
+        <li>Only defended assertions pass the promotion gate</li>
+        <li>Truth is append-only, hash-chained, sealed, and replayable</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="divider divider-accent" style="margin-top: 40px;"></div>
+
+  <div class="card" style="margin-top: 32px;">
+    <div class="card-header">The Critical Separation</div>
+    <div class="card-desc">BlackBox enforces three distinct epistemic realities. They must never be conflated.</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+      <div style="background: var(--surface-2); border-radius: 6px; padding: 16px;">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--blue); margin-bottom: 6px;">OBSERVED</div>
+        <div style="font-size: 12px; color: var(--text-dim);">What was actually received. Raw payloads, captures, source records. Canonical but uninterpreted.</div>
+      </div>
+      <div style="background: var(--surface-2); border-radius: 6px; padding: 16px;">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--amber); margin-bottom: 6px;">INVESTIGATION PATH</div>
+        <div style="font-size: 12px; color: var(--text-dim);">What the system assembled. Candidates, alternatives, ambiguity, exclusions, missing evidence. Not truth.</div>
+      </div>
+      <div style="background: var(--surface-2); border-radius: 6px; padding: 16px;">
+        <div style="font-size: 11px; font-weight: 700; letter-spacing: 1px; color: var(--green); margin-bottom: 6px;">DEFENDED TRUTH</div>
+        <div style="font-size: 12px; color: var(--text-dim);">What passed the promotion gate. Defended, immutable, hash-chained, replayable. The only layer that counts as proof.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 4: MODULES (1/3)                     -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page">
+  <div class="section-num">03</div>
+  <div class="section-title">Modules</div>
+  <div class="section-sub">Nine bounded components. Clear ownership. No boundary violations.</div>
+
+  <div class="module-grid">
+    <div class="module">
+      <div class="module-name">Kernel</div>
+      <div class="module-purpose">Immutable truth, proof, and replay primitives</div>
+      <div class="module-does">Append-only ledger. Cryptographic hash chain. Tenant and world isolation. Lifecycle primitives for defended truth.</div>
+      <div class="module-not">Does NOT own: domain semantics, business admissibility, fuzzy correlation, implicit promotion.</div>
+      <div class="module-why">The kernel is the proof engine. It must remain domain-neutral and deterministic.</div>
+    </div>
+
+    <div class="module">
+      <div class="module-name">Packs</div>
+      <div class="module-purpose">Domain semantics and business rules</div>
+      <div class="module-does">Admissibility, materiality, attach sufficiency, source precedence, time windows, exclusion rules, key classification. 7 rule domains. Deterministic evaluation.</div>
+      <div class="module-not">Does NOT own: proof mechanics, replay, ledger operations.</div>
+      <div class="module-why">Packs make BlackBox portable across industries without kernel changes.</div>
+    </div>
+
+    <div class="module">
+      <div class="module-name">Normalization</div>
+      <div class="module-purpose">Canonical transformation only</div>
+      <div class="module-does">Maps, cleans, canonicalizes raw source data. Traces provenance of every transformation.</div>
+      <div class="module-not">Does NOT: conclude truth, promote, guess semantics, resolve ambiguity.</div>
+      <div class="module-why">Transformation boundary prevents normalization from smuggling truth decisions.</div>
+    </div>
+
+    <div class="module">
+      <div class="module-name">Population Engines</div>
+      <div class="module-purpose">Governed state production</div>
+      <div class="module-does">5 engines: identity resolution, candidate universe, attach/exclusion, materiality evaluation, concealment traces. All deterministic. All fail-closed.</div>
+      <div class="module-not">Does NOT: promote truth, write to ledger, bypass the gate.</div>
+      <div class="module-why">Engines animate governed tables. The gate queries their output.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 5: MODULES (2/3)                     -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page">
+  <div class="section-num">03</div>
+  <div class="section-title" style="font-size: 24px;">Modules (continued)</div>
+  <div class="section-sub"></div>
+
+  <div class="module-grid">
+    <div class="module">
+      <div class="module-name">Path / Investigation</div>
+      <div class="module-purpose">Assembled investigation reality</div>
+      <div class="module-does">Candidate universe, identity resolutions, attach decisions, ambiguity records, missing evidence traces, exclusion records. Queryable path aggregate.</div>
+      <div class="module-not">Path is NOT truth. It is the investigation. It feeds the gate but does not bypass it.</div>
+      <div class="module-why">Explicit separation prevents investigation state from masquerading as defended truth.</div>
+    </div>
+
+    <div class="module">
+      <div class="module-name">Promotion Gate</div>
+      <div class="module-purpose">Sole entry into defended truth</div>
+      <div class="module-does">9 mandatory checks: authority, completeness, evidence, trust class, identity, attach, materiality, concealment, pack version. All fail-closed. Missing state = rejection.</div>
+      <div class="module-not">Does NOT call engines. Reads their output only. Does NOT auto-promote.</div>
+      <div class="module-why">The gate is the chokepoint. Nothing enters defended truth without passing all 9 checks.</div>
+    </div>
+
+    <div class="module">
+      <div class="module-name">Ledger</div>
+      <div class="module-purpose">Defended truth only. Append-only.</div>
+      <div class="module-does">Cryptographic hash chain (prev_hash &rarr; hash). Immutable via ORM listeners + database triggers. Sealed and exportable. Authority state: observed or promoted.</div>
+      <div class="module-not">Does NOT contain unresolved noise, investigation state, or workflow artifacts.</div>
+      <div class="module-why">The ledger is the system of record. If it is not in the ledger, it is not defended truth.</div>
+    </div>
+
+    <div class="module">
+      <div class="module-name">Replay</div>
+      <div class="module-purpose">Deterministic state reconstruction</div>
+      <div class="module-does">Rebuilds ledger state at any sequence point. Verifies hash chain integrity. Detects any tampering.</div>
+      <div class="module-not">Does NOT write. Read-only verification.</div>
+      <div class="module-why">Replay is what makes truth replayable. Without it, the ledger is just storage.</div>
+    </div>
+
+    <div class="module module-full">
+      <div class="module-name">Intelligence</div>
+      <div class="module-purpose">Deterministic retrieval and context assembly</div>
+      <div class="module-does">Risk scoring, evidence retrieval, context reduction. Feeds evidence inputs into the promotion flow.</div>
+      <div class="module-not">Has ZERO truth authority. Cannot write to ledger. Cannot influence gate directly. Cannot promote.</div>
+      <div class="module-why">Intelligence assists. It does not decide. The truth boundary is absolute.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 6: SYSTEM FLOW                       -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page">
+  <div class="section-num">04</div>
+  <div class="section-title">System Flow</div>
+  <div class="section-sub">The complete data path from source systems to replayable proof.</div>
+
+  <div class="flow-container">
+    <div class="flow-row">
+      <div class="flow-node">
+        <div class="flow-node-name">Sources</div>
+        <div class="flow-node-label">ERP, CRM, tickets<br>chat, payments, SIEM</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node">
+        <div class="flow-node-name">Connectors</div>
+        <div class="flow-node-label">authenticated<br>signed, nonced</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node">
+        <div class="flow-node-name">Normalize</div>
+        <div class="flow-node-label">transform only<br>no truth</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node">
+        <div class="flow-node-name">Evidence</div>
+        <div class="flow-node-label">observed<br>hash-chained</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node">
+        <div class="flow-node-name">Path</div>
+        <div class="flow-node-label">candidates<br>ambiguity, gaps</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node flow-gate">
+        <div class="flow-node-name">Gate</div>
+        <div class="flow-node-label">9 checks<br>fail-closed</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node flow-truth">
+        <div class="flow-node-name">Ledger</div>
+        <div class="flow-node-label">defended<br>immutable</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node flow-truth">
+        <div class="flow-node-name">Replay</div>
+        <div class="flow-node-label">deterministic<br>verified</div>
+      </div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-node flow-truth">
+        <div class="flow-node-name">Proof</div>
+        <div class="flow-node-label">audit bundle<br>sealed export</div>
+      </div>
+    </div>
+
+    <div class="flow-support-row">
+      <div class="flow-support">
+        <div class="flow-support-name">Mapping Workplace</div>
+        <div class="flow-support-label">manual remediation &middot; not truth</div>
+      </div>
+      <div class="flow-support">
+        <div class="flow-support-name">Intelligence</div>
+        <div class="flow-support-label">retrieval support &middot; zero truth authority</div>
+      </div>
+      <div class="flow-support">
+        <div class="flow-support-name">Domain Packs</div>
+        <div class="flow-support-label">semantic governance &middot; 7 rule domains</div>
+      </div>
+    </div>
+
+    <div class="flow-caption">Only defended assertions pass the gate. Everything else stays in investigation.</div>
+  </div>
+
+  <div style="margin-top: 32px;">
+    <div class="card">
+      <div class="card-header">Key Boundaries</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div style="font-size: 12px; color: var(--text-dim);">
+          <strong style="color: var(--accent);">Normalization</strong> &mdash; transforms, never concludes truth
+        </div>
+        <div style="font-size: 12px; color: var(--text-dim);">
+          <strong style="color: var(--accent);">Intelligence</strong> &mdash; retrieval only, zero truth authority
+        </div>
+        <div style="font-size: 12px; color: var(--text-dim);">
+          <strong style="color: var(--accent);">Gate</strong> &mdash; sole entry into defended truth, fail-closed
+        </div>
+        <div style="font-size: 12px; color: var(--text-dim);">
+          <strong style="color: var(--accent);">Packs</strong> &mdash; owns business semantics, governs path + gate
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 7: CURRENT STATE                     -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page">
+  <div class="section-num">05</div>
+  <div class="section-title">Current State</div>
+  <div class="section-sub">What is proven. What is not. No overclaim.</div>
+
+  <div class="status-grid">
+    <div class="status-block status-proven">
+      <div class="status-header">Proven by Code + Tests</div>
+      <div class="status-item">Cryptographic hash chain ledger (SHA-256, prev_hash &rarr; hash)</div>
+      <div class="status-item">Append-only enforcement (ORM listeners + DB triggers)</div>
+      <div class="status-item">9-check fail-closed promotion gate</div>
+      <div class="status-item">Pack DSL with 7 rule domains, deterministic evaluation</div>
+      <div class="status-item">Multi-tenant isolation (PostgreSQL RLS + application guards)</div>
+      <div class="status-item">Deterministic replay and state verification</div>
+      <div class="status-item">5 population engines (identity, candidates, attach, materiality, concealment)</div>
+      <div class="status-item">344 source files. 365 test files. 23 adversarial tests.</div>
+      <div class="status-item">Docker + Kubernetes deployment. 7-stage CI/CD pipeline.</div>
+      <div class="status-item">Full E2E governed pipeline: ingest &rarr; engines &rarr; gate &rarr; promote &rarr; replay</div>
+    </div>
+
+    <div class="status-block status-partial">
+      <div class="status-header">Partially Built</div>
+      <div class="status-item">Population engines exist but not wired into production ingest flow</div>
+      <div class="status-item">Pack lifecycle (freeze / deprecation) defined but not fully exercised</div>
+      <div class="status-item">Intelligence layer functional but async / best-effort</div>
+      <div class="status-item">Simulation world mode exists but not hardened</div>
+    </div>
+
+    <div class="status-block status-notyet">
+      <div class="status-header">Not Yet Built</div>
+      <div class="status-item">Production UI (backend API is complete)</div>
+      <div class="status-item">Connector fleet for specific enterprise systems</div>
+      <div class="status-item">PostgreSQL concurrency proofs under load</div>
+      <div class="status-item">Evidence freeze at promotion time</div>
+      <div class="status-item">Third-party pack ecosystem</div>
+    </div>
+
+    <div class="status-block" style="border-color: var(--accent-dim);">
+      <div class="status-header" style="color: var(--accent);">Explicitly Forbidden Until Proven</div>
+      <div class="status-item">Claim: "deterministic causal reconstruction" &mdash; Gate A: FORBIDDEN</div>
+      <div class="status-item">Claim: "defended truth" &mdash; Gate B: FORBIDDEN</div>
+      <div class="status-item">Claim: "enterprise-grade" &mdash; Gate D: FORBIDDEN</div>
+      <div class="status-item">No customers. No revenue. Pre-product. Infrastructure complete.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- PAGE 8: CLOSING                           -->
+<!-- ══════════════════════════════════════════ -->
+<div class="page closing">
+  <div class="cover-grid"></div>
+  <div class="closing-statement">
+    BlackBox does not <span class="closing-accent">guess</span>.<br>
+    It <span class="closing-accent">proves</span>.
+  </div>
+  <div class="closing-sub">
+    Deterministic causal reconstruction infrastructure.<br>
+    From fragmented operational events to replayable, defended truth.<br><br>
+    If it cannot be proven, it is marked open.<br>
+    If it is not verified, it is not closed.<br>
+    Assumptions are not facts.
+  </div>
+  <div style="margin-top: 48px;">
+    <div class="cover-chain" style="position: static; opacity: 0.3;">
+      <div class="chain-block"></div><div class="chain-link"></div>
+      <div class="chain-block"></div><div class="chain-link"></div>
+      <div class="chain-block"></div><div class="chain-link"></div>
+      <div class="chain-block"></div><div class="chain-link"></div>
+      <div class="chain-block"></div><div class="chain-link"></div>
+      <div class="chain-block"></div><div class="chain-link"></div>
+      <div class="chain-block"></div><div class="chain-link"></div>
+      <div class="chain-block"></div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
